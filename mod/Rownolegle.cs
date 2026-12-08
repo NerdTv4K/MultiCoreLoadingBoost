@@ -47,7 +47,9 @@ namespace Wczytywanie
             foreach (var m in menedzery)
             {
                 if (k != null && k.Niebezpieczne) return;
+                long m0 = Stopwatch.GetTimestamp();
                 m.TerrainUpdated(a, b, c);
+                if (Ustawienia.Diag) { long dm = Stopwatch.GetTimestamp() - m0; string nz = m.GetType().Name; lock (czasMen) { czasMen.TryGetValue(nz, out long v); czasMen[nz] = v + dm; if (dm > Stopwatch.Frequency / 2) Log.Info("teren: faza 1 " + nz + " " + Ms(dm) + " (obszar " + a.m_minX + "," + a.m_minZ + "–" + a.m_maxX + "," + a.m_maxZ + ")"); } }
             }
         }
         internal static string Czas;          // czas terenu przy ostatnim wczytaniu (opcje)
@@ -88,7 +90,7 @@ namespace Wczytywanie
                 tPauza += Stopwatch.GetTimestamp() - p0;
             }
             doUniewaznienia = true;
-            if (Ustawienia.Diag) Log.Info("teren: MoveNode " + wezel + " → " + nowaPoz + " (zatwierdzone " + zatwierdzone + ")");
+            if (Ustawienia.Diag) { var st = wezel > 0 ? Singleton<NetManager>.instance.m_nodes.m_buffer[wezel].m_position : Vector3.zero; Log.Info("teren: MoveNode " + wezel + " " + st.x.ToString("R") + "," + st.y.ToString("R") + "," + st.z.ToString("R") + " → " + nowaPoz.x.ToString("R") + "," + nowaPoz.y.ToString("R") + "," + nowaPoz.z.ToString("R") + " (zatwierdzone " + zatwierdzone + ")"); }
             // Obszar zmiany: węzeł i jego odcinki przed przesunięciem (+ nowa pozycja); po przesunięciu – PoMoveNode.
             DodajWezel(wezel);
             DodajPunkt(nowaPoz);
@@ -235,6 +237,10 @@ namespace Wczytywanie
                         if (w == "pl.watki.symulacja" && (nazwa.StartsWith("Blokada") || nazwa.StartsWith("Siatka"))) continue;
                         // Adaptive Roads (QuayRoads): transpiler zamienia Vector3.Lerp na LerpUnclamped – czysta matematyka, bez stanu.
                         if (w == "CS.Kian.AdaptiveRoads.Manual" && lista == info.Transpilers && p.PatchMethod.DeclaringType?.FullName == "AdaptiveRoads.Patches.QuayRoads.TerrainUpdatedPatch") continue;
+                        // Transpiler na metodzie, którą na naszych wątkach w całości pomija prefiks Straz (CheckHeightOffset, Pomijane):
+                        // przerobione ciało wykonuje się tylko na wątku gry (po kolei) – np. Intersection Marking Tool
+                        // dopisuje do CheckHeightOffset odświeżenie oznakowania (08.12: przez to teren szedł zwykłą ścieżką, ~10 s dłużej).
+                        if (lista == info.Transpilers && (m.Name == "CheckHeightOffset" || (m.DeclaringType == typeof(TerrainModify) && Teren.Pomijane.Contains(m.Name)))) continue;
                         string rodzaj = lista == info.Prefixes ? "prefix" : lista == info.Postfixes ? "postfix" : lista == info.Transpilers ? "transpiler" : "finalizer";
                         string opis = w + " (" + rodzaj + " " + p.PatchMethod.DeclaringType?.FullName + "." + p.PatchMethod.Name + ") na " + m.DeclaringType.Name + "." + m.Name;
                         if (!konflikty.Contains(opis)) konflikty.Add(opis);
@@ -266,7 +272,7 @@ namespace Wczytywanie
             epoka = 0; wFazie = 0; pauz = 0; uniewaznien = 0; liczen = 0; tCzekaj = tFaza2 = tPauza = tFaza1 = 0; pauza = false; doUniewaznienia = false;
             odrzuconych = 0; wTrakcie = new bool[81]; zapisyKafla = new List<int>[81]; ResetRegionu();
             int zatwierdzonych = 0, poKolei = 0, ponownie = 0, kafliZZapisami = 0;
-            mialZapisy = new bool[81];
+            mialZapisy = new bool[81]; f1Kafla = new long[81]; n1Kafla = new int[81];
             raw2Do = 0;
             string pierwszyPowod = null;
             var watki = new List<Thread>();
@@ -295,7 +301,7 @@ namespace Wczytywanie
                             int x0 = j * K, z0 = i * K, x1 = (j + 1) * K, z1 = (i + 1) * K;
                             long c0 = Stopwatch.GetTimestamp();
                             Kontekst k = Czekaj(kafel);
-                            tCzekaj += Stopwatch.GetTimestamp() - c0;
+                            tCzekaj += Stopwatch.GetTimestamp() - c0; long czekalem = Stopwatch.GetTimestamp() - c0;
                             string zle = null;
                             // Po zatrzymaniu wyniki liczone wcześniej mogą być nieaktualne – wszystko dalej po kolei.
                             if (stop) zle = "po kolei";
@@ -359,6 +365,7 @@ namespace Wczytywanie
                                 long f0 = Stopwatch.GetTimestamp();
                                 Faza2(t, k);
                                 tFaza2 += Stopwatch.GetTimestamp() - f0;
+                                if (Ustawienia.Diag) Log.Info("teren: czasy kafla " + kafel + ": czekanie " + Ms(czekalem) + ", faza 1 " + Ms(f1Kafla[kafel]) + " (liczeń " + n1Kafla[kafel] + "), faza 2 " + Ms(Stopwatch.GetTimestamp() - f0));
                                 zatwierdzonych++;
                             }
                             lock (zamek)
@@ -413,10 +420,13 @@ namespace Wczytywanie
                 + "; wątek gry: czekanie " + Ms(tCzekaj) + ", faza 2 " + Ms(tFaza2) + ", pauzy " + Ms(tPauza) + "; faza 1 na wątkach: " + liczen + " liczeń, razem " + Ms(tFaza1) + " (średnio " + (liczen > 0 ? tFaza1 / liczen * 1000 / Stopwatch.Frequency : 0) + " ms)";
             Czas = (zegar.ElapsedMilliseconds / 1000.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s (" + pracownikow + (Mod.PL ? " wątków)" : " threads)");
             Log.Info("teren: " + OstatniRaport);
+            if (Ustawienia.Diag) { var sbm = new System.Text.StringBuilder("teren: faza 1 wg menedżerów:"); lock (czasMen) foreach (var kv in czasMen) sbm.Append(" ").Append(kv.Key).Append(" ").Append(Ms(kv.Value)).Append(";"); Log.Info(sbm.ToString()); }
             Stan = 2;
             return true;
         }
 
+        static readonly Dictionary<string, long> czasMen = new Dictionary<string, long>();
+        static long[] f1Kafla = new long[81]; static int[] n1Kafla = new int[81];
         static string Ms(long ticki) => (ticki * 1000 / Stopwatch.Frequency) + " ms";
 
         static Kontekst Czekaj(int kafel)
@@ -469,7 +479,7 @@ namespace Wczytywanie
                     finally { Kontekst.Biezacy = null; }
                     lock (zamek)
                     {
-                        wFazie--; liczen++; wTrakcie[kafel] = false; tFaza1 += Stopwatch.GetTimestamp() - s0;
+                        wFazie--; liczen++; wTrakcie[kafel] = false; tFaza1 += Stopwatch.GetTimestamp() - s0; f1Kafla[kafel] = Stopwatch.GetTimestamp() - s0; n1Kafla[kafel]++;
                         if (ep != epoka) wolne.Push(k); else wyniki[kafel] = k; // wynik ze starej epoki → do kosza
                         Monitor.PulseAll(zamek);
                     }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
@@ -46,7 +46,10 @@ namespace Wczytywanie
                 if (typ.Contains("LoadLevelComplete") || typ.Contains("CheckPolicies"))
                 {
                     UruchamianieModow = true;
-                    if (!wstrzymano && Ustawienia.Okno) { wstrzymano = true; return false; }   // jedna klatka na narysowanie napisu
+                    if (!wstrzymano && Ustawienia.Okno)
+                    {
+                        wstrzymano = true; return false;   // jedna klatka na narysowanie napisu
+                    }
                 }
             }
             catch { }
@@ -55,7 +58,7 @@ namespace Wczytywanie
 
         static string Nazwa(string typ)
         {
-            if (typ.Contains("LoadLevelComplete") || typ.Contains("CheckPolicies")) return Mod.T("Uruchamianie modów", "Starting mods");
+            if (typ.Contains("LoadLevelComplete") || typ.Contains("CheckPolicies")) return Mod.T("Wczytywanie modów", "Loading mods");
             if (typ.Contains("InitializePrefabs"))
             {
                 string kol = typ.Substring(0, Math.Max(0, typ.IndexOf("Collection", StringComparison.Ordinal)));

@@ -26,5 +26,6 @@
   </Target>
   <ItemGroup>
     <Compile Include="..\shared\WspolnePowitanie.cs" Link="WspolnePowitanie.cs" />
+    <Compile Include="..\shared\WspolneOpcje.cs" Link="WspolneOpcje.cs" />
   </ItemGroup>
 </Project>

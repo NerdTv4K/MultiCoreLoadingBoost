@@ -14,8 +14,11 @@ namespace Wczytywanie
 
         // Lista zmian bieżącej wersji – podmieniać przy każdym wydaniu.
         private static string Zmiany => Mod.T(
-            "• Pierwsza wersja.",
-            "• First version.");
+            "• Szybszy pasek narzędzi (nowa opcja, domyślnie wł.): pod koniec wczytywania gra budowała pasek narzędzi ok. 17 s, bo po każdym dodanym przycisku filtra od nowa układała cały rząd. Teraz rząd jest układany raz – pasek wygląda identycznie. Nasze miasto testowe: 74 s → 57 s.\n• Teren liczy się na wielu rdzeniach także z Intersection Marking Tool (wcześniej IMT przełączał teren na zwykłą, wolniejszą ścieżkę gry – ok. 10 s dłużej).\n• Gdy na końcu ekran wczytywania stoi, okienko pisze „Wczytywanie modów” – gra się nie zawiesiła.\n• Mod we wszystkich 9 językach gry i nowa strona opcji.",
+            Zmiany1);
+
+        // Klucz tłumaczeń (Tlumaczenia.cs) – ten sam tekst angielski.
+        internal const string Zmiany1 = "• Faster toolbar (new option, on by default): at the end of loading the game spent about 17 s building the toolbar, because after every added filter button it re-arranged the whole row again. Now the row is arranged once – the toolbar looks exactly the same. Our test city: 74 s → 57 s.\n• Terrain is computed on many cores also with Intersection Marking Tool (before, IMT switched the terrain to the game's normal, slower path – about 10 s longer).\n• When the loading screen stands still at the end, the panel says \"Loading mods\" – the game has not frozen.\n• The mod in all 9 game languages and a new options page.";
 
         internal static void PokazWMenu()
         {
@@ -34,13 +37,15 @@ namespace Wczytywanie
 
         internal static void Usun() => WspolnePowitanie.Usun();
 
-        internal static TekstyOkna Teksty() => Mod.PL
-            ? new TekstyOkna
-            {
-                Witaj = "Witaj w {0}!", Zaktualizowano = "{0} – zaktualizowano do {1}",
-                WitajWiele = "Witaj w modach NerdTV!", AktualizacjeWiele = "Mody NerdTV – co nowego",
-                CoNowego = "Co nowego:", Nowy = "nowy", Pozniej = "Przypomnij później", NiePokazuj = "Nie pokazuj więcej",
-            }
-            : new TekstyOkna();
-    }
+        internal static TekstyOkna Teksty() => new TekstyOkna
+        {
+            Witaj = Mod.T("Witaj w {0}!", "Welcome to {0}!"),
+            Zaktualizowano = Mod.T("{0} – zaktualizowano do {1}", "{0} – updated to {1}"),
+            WitajWiele = Mod.T("Witaj w modach NerdTV!", "Welcome to NerdTV mods!"),
+            AktualizacjeWiele = Mod.T("Mody NerdTV – co nowego", "NerdTV mods – what's new"),
+            CoNowego = Mod.T("Co nowego:", "What's new:"),
+            Nowy = Mod.T("nowy", "New"),
+            Pozniej = Mod.T("Przypomnij później", "Remind me later"),
+            NiePokazuj = Mod.T("Nie pokazuj więcej", "Don't show again"),
+        };    }
 }
