@@ -89,6 +89,13 @@ namespace Wczytywanie
             if (g > 1 && grafStart <= 0f && (Rownolegle.Stan >= 2 || !Ustawienia.Teren)) grafStart = Time.realtimeSinceStartup;
             if (g >= 2025 && grafKoniec <= 0f) grafKoniec = Time.realtimeSinceStartup;
             if (teraz) widzialWczytywanie = true;
+            // Wczytywanie się nie zaczęło (inny mod zatrzymał LoadLevel, np. Limit Changer przy zapisie wymagającym
+            // wyłączonego limitu): gra od razu ustawia m_currentlyLoading, więc po 3 s bez wczytywania chowamy okienko.
+            else if (!widzialWczytywanie && Time.realtimeSinceStartup - startWczytania > 3f)
+            {
+                wczytujeMiasto = false;
+                Log.Info("wczytywanie nie wystartowało (LoadLevel zatrzymany przez inny mod) – okienko schowane");
+            }
             else if (widzialWczytywanie)
             {
                 wczytujeMiasto = false;

@@ -10,7 +10,7 @@ namespace Wczytywanie
     public sealed class Mod : IUserMod
     {
         internal const string Nazwa = "Multi-Core Loading Boost";
-        internal const string Wersja = "1.0.1 TEST";
+        internal const string Wersja = "1.0.2 TEST";
         public string Name => Nazwa + " " + Wersja;
         public string Description => T("Wspomaga Loading Screen Mod: szybsze wczytywanie miasta na wielu rdzeniach – miasto identyczne jak bez moda.", "Supports Loading Screen Mod: faster city loading on many CPU cores – the city is identical to loading without the mod.");
 

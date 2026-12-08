@@ -14,11 +14,11 @@ namespace Wczytywanie
 
         // Lista zmian bieżącej wersji – podmieniać przy każdym wydaniu.
         private static string Zmiany => Mod.T(
-            "• Szybszy pasek narzędzi (nowa opcja, domyślnie wł.): pod koniec wczytywania gra budowała pasek narzędzi ok. 17 s, bo po każdym dodanym przycisku filtra od nowa układała cały rząd. Teraz rząd jest układany raz – pasek wygląda identycznie. Nasze miasto testowe: 74 s → 57 s.\n• Teren liczy się na wielu rdzeniach także z Intersection Marking Tool (wcześniej IMT przełączał teren na zwykłą, wolniejszą ścieżkę gry – ok. 10 s dłużej).\n• Gdy na końcu ekran wczytywania stoi, okienko pisze „Wczytywanie modów” – gra się nie zawiesiła.\n• Mod we wszystkich 9 językach gry i nowa strona opcji.",
+            "• Okienko wczytywania nie zostaje już w menu głównym, gdy inny mod zatrzyma wczytywanie miasta (np. Limit Changer, gdy zapis wymaga wyłączonego limitu). Przyczyna: okienko czekało na start wczytywania, który nie nastąpił. Poprawka: jeśli wczytywanie nie ruszy w ciągu 3 s, okienko się chowa.",
             Zmiany1);
 
         // Klucz tłumaczeń (Tlumaczenia.cs) – ten sam tekst angielski.
-        internal const string Zmiany1 = "• Faster toolbar (new option, on by default): at the end of loading the game spent about 17 s building the toolbar, because after every added filter button it re-arranged the whole row again. Now the row is arranged once – the toolbar looks exactly the same. Our test city: 74 s → 57 s.\n• Terrain is computed on many cores also with Intersection Marking Tool (before, IMT switched the terrain to the game's normal, slower path – about 10 s longer).\n• When the loading screen stands still at the end, the panel says \"Loading mods\" – the game has not frozen.\n• The mod in all 9 game languages and a new options page.";
+        internal const string Zmiany1 = "• The loading panel no longer stays in the main menu when another mod stops a city from loading (e.g. Limit Changer when the save needs a limit that is turned off). Cause: the panel waited for loading that never started. Fix: if loading does not start within 3 s, the panel hides.";
 
         internal static void PokazWMenu()
         {

@@ -58,11 +58,21 @@ namespace NerdTVWspolne
             y += pasek.height + 12f;
         }
 
-        internal void Checkbox(string tekst, bool wartosc, Action<bool> zmiana)
+        // zablokowany: widoczny, przygaszony, nie da się go kliknąć (np. limit zawsze włączony w danym trybie).
+        internal void Checkbox(string tekst, bool wartosc, Action<bool> zmiana, bool zablokowany = false)
         {
             var wiersz = strona.AddUIComponent<UIPanel>();
             wiersz.relativePosition = new Vector3(0f, y);
-            var l = Napis(wiersz, tekst, 1f, Jasny);
+            var l = Napis(wiersz, tekst, 1f, zablokowany ? OpisKolor : Jasny);
+            if (l.width > szer - Wciecie)
+            {
+                // Długi napis: zawijany w obrębie strony, zamiast wychodzić poza okno.
+                l.autoSize = false;
+                l.wordWrap = true;
+                l.width = szer - Wciecie;
+                l.autoHeight = true;
+                l.text = tekst;
+            }
             float h = Mathf.Max(l.height, Pole + 4f);
             wiersz.size = new Vector2(szer, h);
             l.relativePosition = new Vector3(Wciecie, (h - l.height) / 2f);
@@ -78,6 +88,13 @@ namespace NerdTVWspolne
             znak.size = new Vector2(Pole - 8f, Pole - 8f);
             znak.relativePosition = new Vector3(3f, 3f);
             znak.isVisible = wartosc;
+
+            if (zablokowany)
+            {
+                ramka.opacity = 0.6f;
+                y += h + OdstepWiersza;
+                return;
+            }
 
             bool stan = wartosc;
             wiersz.isInteractive = true;
