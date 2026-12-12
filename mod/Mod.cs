@@ -10,7 +10,7 @@ namespace Wczytywanie
     public sealed class Mod : IUserMod
     {
         internal const string Nazwa = "Multi-Core Loading Boost";
-        internal const string Wersja = "1.0.2 TEST";
+        internal const string Wersja = "1.0.3 TEST";
         public string Name => Nazwa + " " + Wersja;
         public string Description => T("Wspomaga Loading Screen Mod: szybsze wczytywanie miasta na wielu rdzeniach – miasto identyczne jak bez moda.", "Supports Loading Screen Mod: faster city loading on many CPU cores – the city is identical to loading without the mod.");
 
@@ -44,6 +44,7 @@ namespace Wczytywanie
             HarmonyHelper.DoOnHarmonyReady(Etap.Zastosuj);
             HarmonyHelper.DoOnHarmonyReady(Krok.Zastosuj);
             HarmonyHelper.DoOnHarmonyReady(Pasek.Zastosuj);
+            HarmonyHelper.DoOnHarmonyReady(SzybkieWyjscie.Zastosuj);
             Powitanie.PokazWMenu();
             Okienko.Utworz();
             Autotest.Utworz();
@@ -53,7 +54,7 @@ namespace Wczytywanie
         {
             Powitanie.Usun();
             Okienko.Usun();
-            if (HarmonyHelper.IsHarmonyInstalled) { Teren.Cofnij(); Klatka.Cofnij(); Mody.Cofnij(); Etap.Cofnij(); Krok.Cofnij(); Pasek.Cofnij(); }
+            if (HarmonyHelper.IsHarmonyInstalled) { Teren.Cofnij(); Klatka.Cofnij(); Mody.Cofnij(); Etap.Cofnij(); Krok.Cofnij(); Pasek.Cofnij(); SzybkieWyjscie.Cofnij(); }
         }
 
         public void OnSettingsUI(UIHelperBase helper)
@@ -88,6 +89,11 @@ namespace Wczytywanie
             s.Opis(T(
                 "Na samym końcu wczytywania gra uruchamia po kolei wszystkie mody (to chwila, gdy ekran wczytywania na kilka sekund staje). Mod mierzy, ile czasu zajmuje każdy z nich, i pokazuje najwolniejsze – na ekranie wczytywania i tutaj. Jeśli wolny mod jest Ci niepotrzebny, możesz go wyłączyć w Content Manager. Tylko pomiar – nie zmienia działania żadnego moda.",
                 "At the very end of loading the game starts all mods one after another (the moment the loading screen stops for a few seconds). The mod measures how long each of them takes and shows the slowest – on the loading screen and here. If you don't need a slow mod, you can disable it in Content Manager. Measuring only – it doesn't change how any mod works."));
+            s.Checkbox(T("Szybsze wychodzenie z gry", "Faster game exit"),
+                Ustawienia.SzybkieWyjscie, v => { Ustawienia.SzybkieWyjscie = v; Ustawienia.Zapisz(); });
+            s.Opis(T(
+                "Przy wychodzeniu gra długo sprząta pamięć. Mod czeka, aż gra zwolni miasto i wyłączy mody, zapisuje ustawienia i od razu kończy grę – resztę sprząta system. Nie działa w trakcie zapisywania miasta. Działa od razu.",
+                "On exit the game spends a long time cleaning up memory. The mod waits until the game unloads the city and disables the mods, saves the settings and ends the game at once – the system cleans up the rest. Not used while a city is being saved. Applies immediately."));
             bool czas = !string.IsNullOrEmpty(Rownolegle.Czas);
             if (czas || Mody.Gotowe)
             {
@@ -125,6 +131,11 @@ namespace Wczytywanie
             Opis(g, T(
                 "Na samym końcu wczytywania gra uruchamia po kolei wszystkie mody (to chwila, gdy ekran wczytywania na kilka sekund staje). Mod mierzy, ile czasu zajmuje każdy z nich, i pokazuje najwolniejsze – na ekranie wczytywania i tutaj. Jeśli wolny mod jest Ci niepotrzebny, możesz go wyłączyć w Content Manager. Tylko pomiar – nie zmienia działania żadnego moda.",
                 "At the very end of loading the game starts all mods one after another (the moment the loading screen stops for a few seconds). The mod measures how long each of them takes and shows the slowest – on the loading screen and here. If you don't need a slow mod, you can disable it in Content Manager. Measuring only – it doesn't change how any mod works."));
+            g.AddCheckbox(T("Szybsze wychodzenie z gry", "Faster game exit"),
+                Ustawienia.SzybkieWyjscie, v => { Ustawienia.SzybkieWyjscie = v; Ustawienia.Zapisz(); });
+            Opis(g, T(
+                "Przy wychodzeniu gra długo sprząta pamięć. Mod czeka, aż gra zwolni miasto i wyłączy mody, zapisuje ustawienia i od razu kończy grę – resztę sprząta system. Nie działa w trakcie zapisywania miasta. Działa od razu.",
+                "On exit the game spends a long time cleaning up memory. The mod waits until the game unloads the city and disables the mods, saves the settings and ends the game at once – the system cleans up the rest. Not used while a city is being saved. Applies immediately."));
             if (!string.IsNullOrEmpty(Rownolegle.Czas))
                 Opis(g, T("Ostatnie wczytanie: teren ", "Last load: terrain ") + Rownolegle.Czas
                     + (Okienko.OstatnieWczytanie > 0f ? T("; całe wczytanie ", "; whole load ") + Okienko.OstatnieWczytanie.ToString("0.0") + " s" : ""));
@@ -153,6 +164,7 @@ namespace Wczytywanie
         internal static bool Okno = true;  // okienko postępu przy wczytywaniu
         internal static bool Mody = true;  // pomiar modów na końcu wczytywania
         internal static bool Pasek = true; // pasek narzędzi bez lawiny przeliczeń układu (Pasek.cs)
+        internal static bool SzybkieWyjscie = true; // wyjście z gry bez długiego sprzątania (SzybkieWyjscie.cs)
         internal static string Autotest;  // autotest=<nazwa zapisu>: tylko dla dewelopera (Autotest.cs)
         internal static bool DiagUI;      // diagui=1: ciężki pomiar UI (tylko dewelopera)
         internal static bool Diag;        // diag=1 w pliku: sumy kafli i szczegóły w logu (pomoc przy zgłoszeniach)
@@ -174,6 +186,7 @@ namespace Wczytywanie
                     if (p.Length == 2 && p[0].Trim() == "okno") Okno = p[1].Trim() != "0";
                     if (p.Length == 2 && p[0].Trim() == "mody") Mody = p[1].Trim() != "0";
                     if (p.Length == 2 && p[0].Trim() == "pasek") Pasek = p[1].Trim() != "0";
+                    if (p.Length == 2 && p[0].Trim() == "wyjscie") SzybkieWyjscie = p[1].Trim() != "0";
                     if (p.Length == 2 && p[0].Trim() == "diag") Diag = p[1].Trim() == "1";
                     if (p.Length == 2 && p[0].Trim() == "diagui") DiagUI = p[1].Trim() == "1";
                     if (p.Length == 2 && p[0].Trim() == "autotest") Autotest = p[1].Trim();
@@ -184,7 +197,7 @@ namespace Wczytywanie
 
         internal static void Zapisz()
         {
-            try { File.WriteAllText(Plik, "teren=" + (Teren ? "1" : "0") + "\nklatka=" + (Klatka ? "1" : "0") + "\nokno=" + (Okno ? "1" : "0") + "\nmody=" + (Mody ? "1" : "0") + "\npasek=" + (Pasek ? "1" : "0") + "\n" + (Diag ? "diag=1\n" : "") + (string.IsNullOrEmpty(Autotest) ? "" : "autotest=" + Autotest + "\n")); } catch { }
+            try { File.WriteAllText(Plik, "teren=" + (Teren ? "1" : "0") + "\nklatka=" + (Klatka ? "1" : "0") + "\nokno=" + (Okno ? "1" : "0") + "\nmody=" + (Mody ? "1" : "0") + "\npasek=" + (Pasek ? "1" : "0") + "\nwyjscie=" + (SzybkieWyjscie ? "1" : "0") + "\n" + (Diag ? "diag=1\n" : "") + (string.IsNullOrEmpty(Autotest) ? "" : "autotest=" + Autotest + "\n")); } catch { }
         }
     }
 

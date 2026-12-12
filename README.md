@@ -35,7 +35,7 @@ dotnet build mod -c Release -p:SteamLibrary="D:\SteamLibrary\steamapps"
 
 ## Reporting bugs
 
-Open an issue here, comment on the Workshop page or write on [Discord](https://discord.gg/hbre7TtP). Please include what happened, your list of enabled mods and `output_log.txt` from `Cities_Data`.
+Open an issue here, comment on the Workshop page or write on [Discord](https://discord.gg/WgwxpsVKrb). Please include what happened, your list of enabled mods and `output_log.txt` from `Cities_Data`.
 
 ## Support
 

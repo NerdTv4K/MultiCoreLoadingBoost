@@ -55,6 +55,7 @@ namespace Wczytywanie
             Mody.Zeruj();
             Etap.Zeruj();
             Krok.Zeruj();
+            Wczytywanie.Teren.Zaloz();   // łatki terenu tylko na czas wczytywania (zdejmowane w Update po końcu wczytywania)
         }
 
         internal static void Usun()
@@ -94,11 +95,13 @@ namespace Wczytywanie
             else if (!widzialWczytywanie && Time.realtimeSinceStartup - startWczytania > 3f)
             {
                 wczytujeMiasto = false;
+                Wczytywanie.Teren.Cofnij();
                 Log.Info("wczytywanie nie wystartowało (LoadLevel zatrzymany przez inny mod) – okienko schowane");
             }
             else if (widzialWczytywanie)
             {
                 wczytujeMiasto = false;
+                Wczytywanie.Teren.Cofnij();   // gra po wczytaniu działa na czystym kodzie terenu (Move It, edycja dróg)
                 if (grafStart > 0f && grafKoniec <= 0f) grafKoniec = Time.realtimeSinceStartup;
                 OstatnieWczytanie = (float)(Time.realtimeSinceStartup - startWczytania);
                 if (Ustawienia.Mody && Mody.Gotowe) wynikDo = Time.realtimeSinceStartup + WynikSekund;

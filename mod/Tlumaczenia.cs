@@ -224,6 +224,17 @@ namespace Wczytywanie
                 "ТЕСТОВАЯ версия – сделайте копию сохранений. О проблемах пишите в Discord (процессор, список модов, output_log.txt).",
                 "测试版——请备份存档。问题请在 Discord 反馈（CPU、模组列表、output_log.txt）。");
 
+            // Szybsze wychodzenie z gry.
+            D(d, "Faster game exit", "Schnelleres Beenden des Spiels", "Salida más rápida del juego", "Fermeture plus rapide du jeu", "더 빠른 게임 종료", "Saída mais rápida do jogo", "Быстрый выход из игры", "更快退出游戏");
+            D(d, "On exit the game spends a long time cleaning up memory. The mod waits until the game unloads the city and disables the mods, saves the settings and ends the game at once – the system cleans up the rest. Not used while a city is being saved. Applies immediately.",
+                "Beim Beenden räumt das Spiel lange den Speicher auf. Der Mod wartet, bis das Spiel die Stadt entladen und die Mods deaktiviert hat, speichert die Einstellungen und beendet das Spiel sofort – den Rest räumt das System auf. Nicht aktiv, während eine Stadt gespeichert wird. Wirkt sofort.",
+                "Al salir, el juego tarda mucho en limpiar la memoria. El mod espera a que el juego descargue la ciudad y desactive los mods, guarda los ajustes y cierra el juego al instante; el sistema limpia el resto. No se usa mientras se guarda una ciudad. Se aplica de inmediato.",
+                "À la fermeture, le jeu met longtemps à nettoyer la mémoire. Le mod attend que le jeu décharge la ville et désactive les mods, enregistre les réglages et ferme aussitôt le jeu – le système nettoie le reste. Inactif pendant la sauvegarde d'une ville. Effet immédiat.",
+                "게임 종료 시 메모리 정리에 시간이 오래 걸립니다. 모드는 게임이 도시를 내리고 모드를 끌 때까지 기다린 뒤 설정을 저장하고 게임을 바로 종료합니다. 나머지는 시스템이 정리합니다. 도시를 저장하는 동안에는 작동하지 않습니다. 즉시 적용됩니다.",
+                "Ao sair, o jogo demora para limpar a memória. O mod espera o jogo descarregar a cidade e desativar os mods, salva as configurações e encerra o jogo na hora – o sistema limpa o resto. Não é usado enquanto uma cidade está sendo salva. Aplica-se imediatamente.",
+                "При выходе игра долго очищает память. Мод ждёт, пока игра выгрузит город и отключит моды, сохраняет настройки и сразу завершает игру – остальное очищает система. Не действует во время сохранения города. Применяется сразу.",
+                "退出时游戏会花很长时间清理内存。本模组会等游戏卸载城市并停用模组，保存设置后立即结束游戏，其余由系统清理。保存城市时不会启用。立即生效。");
+
             // Wspólne okno powitalne (TekstyOkna).
             D(d, "Welcome to {0}!", "Willkommen bei {0}!", "¡Bienvenido a {0}!", "Bienvenue dans {0} !", "{0}에 오신 것을 환영합니다!", "Bem-vindo ao {0}!", "Добро пожаловать в {0}!", "欢迎使用 {0}！");
             D(d, "{0} – updated to {1}", "{0} – aktualisiert auf {1}", "{0}: actualizado a {1}", "{0} – mis à jour en {1}", "{0} – {1}(으)로 업데이트됨", "{0} – atualizado para {1}", "{0} – обновлено до {1}", "{0} 已更新到 {1}");

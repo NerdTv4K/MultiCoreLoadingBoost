@@ -209,18 +209,18 @@ namespace Wczytywanie
         }
 
         // Cudze łatki na kodzie, który liczymy na wątkach roboczych → zwykła ścieżka gry.
+        // Sprawdzamy KAŻDĄ metodę gry osiągalną z fazy 1 (graf wywołań z IL), nie tylko listę nazw.
+        // Wcześniej (do 1.0.2) lista nazw pomijała np. NetSegment.CalculateCorner / metody NetAI, które łatają mody
+        // dróg – ich łatki szły wtedy na naszych wątkach i u części graczy znikał chodnik na skrzyżowaniach (09.12).
         static string ObcyPatch()
         {
-            var typy = new HashSet<Type> { typeof(TerrainModify), typeof(NetNode), typeof(NetSegment), typeof(Building), typeof(TreeInstance), typeof(PropInstance), typeof(NetManager), typeof(BuildingManager), typeof(TreeManager), typeof(PropManager), typeof(TerrainManager), typeof(ZoneManager), typeof(ZoneBlock) };
+            var osiagalne = Graf.Osiagalne(menedzery);
             var konflikty = new List<string>();
             foreach (var m in Harmony.GetAllPatchedMethods())
             {
-                if (m.DeclaringType == null || !typy.Contains(m.DeclaringType)) continue;
-                // Tylko metody wykonywane w fazie 1 (TerrainUpdated i to, co wywołują).
-                bool istotna = m.DeclaringType == typeof(TerrainModify) || m.Name == "TerrainUpdated" || (m.Name.StartsWith("Update") && m.Name.EndsWith("Terrain"))
-                    || m.Name.StartsWith("Sample") || m.Name == "HasDetailMapping" || m.Name == "CheckHeightOffset"
-                    || m.Name == "GetSurfaceHeight" || m.Name == "HasWater" || m.Name == "WaterLevel" || m.Name == "GetShorePos" || m.Name == "ZonesUpdated";
-                if (!istotna || m.Name == "AfterTerrainUpdate" || m.Name == "AfterTerrainUpdated" || m.Name == "Managers_AfterTerrainUpdate") continue;
+                if (m.DeclaringType == null) continue;
+                bool istotna = osiagalne.Contains(m) || (m is MethodInfo mi && mi.IsVirtual && osiagalne.Contains(mi.GetBaseDefinition()));
+                if (!istotna) continue;
                 var info = Harmony.GetPatchInfo(m);
                 if (info == null) continue;
                 // Transpilery Limit Changera tylko podmieniają stałe (rozmiary pętli) – bez stanu, bezpieczne na wątkach.

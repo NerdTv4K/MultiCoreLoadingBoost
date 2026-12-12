@@ -53,12 +53,25 @@ namespace Wczytywanie
 
         internal static readonly HashSet<string> Pomijane = new HashSet<string> { "UpdateArea", "UpdateAreaImplementation", "BeginUpdateArea", "EndUpdateArea", "RefreshAllModifications" };
 
+        // 12.12 (1.0.3): łatki terenu są potrzebne tylko przy wczytywaniu (TerrainManager.UpdateData). Wcześniej zostawały
+        // na całą grę – Move It przy przesuwaniu węzła szedł przez nasze przeróbki TerrainModify/NetNode/MoveNode razem
+        // z łatkami 81 Tiles 2 i gra zwalniała do zera (zgłoszenie DrBeast: bez naszego moda Move It działa).
+        // Teraz: przygotowanie raz (OnEnabled), łatki zakładane przed LoadLevel i zdejmowane zaraz po wczytaniu.
+        static bool przygotowane;
+        static string bladPrzygotowania;
+        internal static bool Zalozone;
+
         internal static void Zastosuj()
         {
-            try
-            {
-                var h = new Harmony(Id);
-                var tm = typeof(TerrainManager);
+            try { Przygotuj(); }
+            catch (Exception e) { przygotowane = false; Gotowe = false; Log.Info("teren wyłączony (błąd przygotowania): " + e); }
+        }
+
+        static void Przygotuj()
+        {
+            if (przygotowane) return;
+            var tm = typeof(TerrainManager);
+            Zamiany.Clear(); ZamianyZapis.Clear(); BladPrzerobki = null;
                 foreach (var n in new[] { "m_tempHeights", "m_tempSurface", "m_tempZones", "m_heightsModified", "m_surfaceModified", "m_zonesModified", "m_modifyingHeights", "m_modifyingSurface", "m_modifyingZones" })
                 {
                     var f = AccessTools.Field(tm, n);
@@ -81,7 +94,29 @@ namespace Wczytywanie
                 var uai = AccessTools.Method(typeof(TerrainModify), "UpdateAreaImplementation");
                 Harmony.ReversePatch(uai, new HarmonyMethod(AccessTools.Method(typeof(Rownolegle), nameof(Rownolegle.Faza1Oryg))), AccessTools.Method(typeof(Teren), nameof(TransFaza1)));
                 Harmony.ReversePatch(uai, new HarmonyMethod(AccessTools.Method(typeof(Rownolegle), nameof(Rownolegle.Faza2Oryg))), AccessTools.Method(typeof(Teren), nameof(TransFaza2)));
+                polRaw2 = AccessTools.Field(tm, "m_rawHeights2");
+                zamRaw2Odczyt = AccessTools.Method(typeof(Kontekst), nameof(Kontekst.Raw2Odczyt));
+                polePoz = AccessTools.Field(typeof(NetNode), "m_posBufferSimulation");
+                poleKier = AccessTools.Field(typeof(NetNode), "m_deltaDirBufferSimulation");
+                poleMaski = AccessTools.Field(typeof(Building), "TempMask");
+                if (polePoz == null || poleKier == null) throw new Exception("brak buforów NetNode");
+                if (poleMaski == null) throw new Exception("brak Building.TempMask");
+                bladPrzygotowania = BladPrzerobki;
+                przygotowane = true;
+                Log.Info(bladPrzygotowania == null ? "teren: przygotowany (łatki zakładane tylko na czas wczytywania)" : "teren wyłączony: " + bladPrzygotowania);
+        }
 
+        // Przed wczytaniem miasta (LoadingManager.LoadLevel).
+        internal static void Zaloz()
+        {
+            if (Zalozone) return;
+            if (!przygotowane || bladPrzygotowania != null || !Ustawienia.Teren) { Gotowe = false; return; }
+            try
+            {
+                var h = new Harmony(Id);
+                var tm = typeof(TerrainManager);
+                BladPrzerobki = null;
+                Zalozone = true;
                 var trans = new HarmonyMethod(typeof(Teren), nameof(Przerob));
                 var straz = new HarmonyMethod(typeof(Teren), nameof(Straz));
                 foreach (var m in typeof(TerrainModify).GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
@@ -91,8 +126,6 @@ namespace Wczytywanie
                     else h.Patch(m, transpiler: trans);
                 }
                 // Metody czytające pole m_rawHeights2 (lista z przeglądu IL gry).
-                polRaw2 = AccessTools.Field(tm, "m_rawHeights2");
-                zamRaw2Odczyt = AccessTools.Method(typeof(Kontekst), nameof(Kontekst.Raw2Odczyt));
                 var trans2 = new HarmonyMethod(typeof(Teren), nameof(PrzerobOdczytRaw2));
                 foreach (var m in AccessTools.GetDeclaredMethods(tm))
                     if (CzytajaRaw2.Contains(m.Name)) h.Patch(m, transpiler: trans2);
@@ -100,9 +133,6 @@ namespace Wczytywanie
                 foreach (var m in AccessTools.GetDeclaredMethods(typeof(NetNode)))
                     if (m.Name == "CheckHeightOffset") h.Patch(m, prefix: straz);
                 // Statyczne bufory robocze skrzyżowań → osobne na wątek.
-                polePoz = AccessTools.Field(typeof(NetNode), "m_posBufferSimulation");
-                poleKier = AccessTools.Field(typeof(NetNode), "m_deltaDirBufferSimulation");
-                if (polePoz == null || poleKier == null) throw new Exception("brak buforów NetNode");
                 Kontekst.OryginalPoz = (UnityEngine.Vector3[])polePoz.GetValue(null);
                 Kontekst.OryginalKier = (UnityEngine.Vector3[])poleKier.GetValue(null);
                 int skrz = 0;
@@ -110,8 +140,6 @@ namespace Wczytywanie
                     if (m.Name == "UpdateJunctionTerrain") { h.Patch(m, transpiler: new HarmonyMethod(typeof(Teren), nameof(PrzerobBuforyWezla))); skrz++; }
                 if (skrz == 0) BladPrzerobki = "brak NetNode.UpdateJunctionTerrain";
                 // Building.TerrainUpdated (statyczna) – wspólna maska komórek TempMask → osobna na wątek.
-                poleMaski = AccessTools.Field(typeof(Building), "TempMask");
-                if (poleMaski == null) throw new Exception("brak Building.TempMask");
                 Kontekst.OryginalMaska = (ushort[])poleMaski.GetValue(null);
                 int bud = 0;
                 foreach (var m in AccessTools.GetDeclaredMethods(typeof(Building)))
@@ -123,7 +151,8 @@ namespace Wczytywanie
                 h.Patch(AccessTools.Method(tm, "UpdateData"), postfix: new HarmonyMethod(typeof(Teren), nameof(PoUpdateData)));
                 h.Patch(AccessTools.Method(typeof(TerrainModify), "UpdateArea", new[] { typeof(int), typeof(int), typeof(int), typeof(int), typeof(bool), typeof(bool), typeof(bool) }), postfix: new HarmonyMethod(typeof(Teren), nameof(PoUpdateArea)));
                 Gotowe = BladPrzerobki == null;
-                Log.Info(Gotowe ? "łatki terenu założone" : "teren wyłączony: " + BladPrzerobki);
+                Log.Info(Gotowe ? "łatki terenu założone (na czas wczytywania)" : "teren wyłączony: " + BladPrzerobki);
+                if (!Gotowe) Cofnij();   // nie zostawiamy częściowo przerobionego kodu gry
             }
             catch (Exception e)
             {
@@ -150,9 +179,11 @@ namespace Wczytywanie
             if (n == 0) BladPrzerobki = original.Name + ": nie znaleziono buforów";
         }
 
+        // Po wczytaniu miasta (i przy wyłączeniu moda): kod gry bez naszych łatek terenu.
         internal static void Cofnij()
         {
-            try { new Harmony(Id).UnpatchAll(Id); } catch { }
+            if (Zalozone) { try { new Harmony(Id).UnpatchAll(Id); } catch { } Log.Info("teren: łatki zdjęte po wczytaniu"); }
+            Zalozone = false;
             Gotowe = false;
         }
 
