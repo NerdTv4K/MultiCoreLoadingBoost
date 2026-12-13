@@ -14,11 +14,11 @@ namespace Wczytywanie
 
         // Lista zmian bieżącej wersji – podmieniać przy każdym wydaniu.
         private static string Zmiany => Mod.T(
-            "• Okienko wczytywania nie zostaje już w menu głównym, gdy inny mod zatrzyma wczytywanie miasta (np. Limit Changer, gdy zapis wymaga wyłączonego limitu). Przyczyna: okienko czekało na start wczytywania, który nie nastąpił. Poprawka: jeśli wczytywanie nie ruszy w ciągu 3 s, okienko się chowa.",
+            "• Po wczytaniu miasta niektórych dróg nie dało się zaznaczyć, a w ich miejscu widać było niebo (zgłoszenie z GitHuba). Przyczyna: przy przesuwaniu węzła drogi w trakcie wczytywania nasza łatka przez pomyłkę oddawała grze starą kopię danych węzła i węzeł wypadał ze spisu „co leży w którym miejscu mapy”. Poprawka: łatka tylko odczytuje numer węzła i pozycję, niczego nie oddaje. Działa też z pełnym trybem Limit Changera. Zapisy nie są uszkodzone – ten spis gra buduje od nowa przy każdym wczytaniu.",
             Zmiany1);
 
         // Klucz tłumaczeń (Tlumaczenia.cs) – ten sam tekst angielski.
-        internal const string Zmiany1 = "• The loading panel no longer stays in the main menu when another mod stops a city from loading (e.g. Limit Changer when the save needs a limit that is turned off). Cause: the panel waited for loading that never started. Fix: if loading does not start within 3 s, the panel hides.";
+        internal const string Zmiany1 = "• After loading a city some roads could not be selected and the sky showed where they should be (GitHub report). Cause: when a road node was moved during loading, our patch by mistake gave the game back an old copy of the node data, so the node dropped out of the game's list of what lies where on the map. Fix: the patch now only reads the node number and position and gives nothing back. Also works with Limit Changer's full mode. Saves are not damaged – the game rebuilds this list on every load.";
 
         internal static void PokazWMenu()
         {

@@ -146,7 +146,17 @@ namespace Wczytywanie
                     if (m.Name == "TerrainUpdated" && m.IsStatic) { h.Patch(m, transpiler: new HarmonyMethod(typeof(Teren), nameof(PrzerobBuforyWezla))); bud++; }
                 if (bud == 0) BladPrzerobki = "brak statycznego Building.TerrainUpdated";
                 foreach (var m in AccessTools.GetDeclaredMethods(typeof(NetManager)))
-                    if (m.Name == "MoveNode") h.Patch(m, prefix: new HarmonyMethod(typeof(Teren), nameof(PrzedMoveNode)), postfix: new HarmonyMethod(typeof(Teren), nameof(PoMoveNode)));
+                    if (m.Name == "MoveNode")
+                    {
+                        // 1.0.4 (GitHub #2): typowane łatki zamiast object[] __args. Harmony przy __args po łatce
+                        // zapisuje kopię argumentów z powrotem do parametrów ref – w prywatnym MoveNode(node, ref NetNode, pos)
+                        // przywracało to stary m_nextGridNode i węzły wypadały z m_nodeGrid (niebo zamiast drogi).
+                        var p = m.GetParameters();
+                        string sufiks = p.Length > 0 && p[0].ParameterType == typeof(ushort) ? "16" : p.Length > 0 && p[0].ParameterType == typeof(uint) ? "32" : null;
+                        int iPoz = Array.FindIndex(p, x => x.ParameterType == typeof(UnityEngine.Vector3) && x.Name == "position");
+                        if (sufiks == null || iPoz < 0) { BladPrzerobki = "nietypowe NetManager.MoveNode(" + string.Join(", ", Array.ConvertAll(p, x => x.ParameterType.Name + " " + x.Name)) + ")"; continue; }
+                        h.Patch(m, prefix: new HarmonyMethod(typeof(Teren), "PrzedMoveNode" + sufiks), postfix: new HarmonyMethod(typeof(Teren), "PoMoveNode" + sufiks));
+                    }
                 h.Patch(AccessTools.Method(tm, "UpdateData"), prefix: new HarmonyMethod(typeof(Teren), nameof(PrzedUpdateData)) { priority = Priority.Low });
                 h.Patch(AccessTools.Method(tm, "UpdateData"), postfix: new HarmonyMethod(typeof(Teren), nameof(PoUpdateData)));
                 h.Patch(AccessTools.Method(typeof(TerrainModify), "UpdateArea", new[] { typeof(int), typeof(int), typeof(int), typeof(int), typeof(bool), typeof(bool), typeof(bool) }), postfix: new HarmonyMethod(typeof(Teren), nameof(PoUpdateArea)));
@@ -291,22 +301,24 @@ namespace Wczytywanie
             return false;
         }
 
-        // __args tylko do odczytu (numer węzła może być ushort albo uint w trybie pełnym Limit Changera).
-        static bool PrzedMoveNode(object[] __args)
+        // Typowane łatki MoveNode – parametry przez wartość, nic nie wraca do parametrów ref gry (GitHub #2).
+        // Numer węzła: ushort (gra) albo uint (pełny tryb Limit Changera); pozycja po nazwie „position”.
+        static bool PrzedMoveNode16(ushort __0, UnityEngine.Vector3 position) => PrzedMoveNode((int)__0, position);
+        static bool PrzedMoveNode32(uint __0, UnityEngine.Vector3 position) => PrzedMoveNode((int)__0, position);
+        static void PoMoveNode16(ushort __0) => PoMoveNode((int)__0);
+        static void PoMoveNode32(uint __0) => PoMoveNode((int)__0);
+
+        static bool PrzedMoveNode(int wezel, UnityEngine.Vector3 poz)
         {
             var k = Kontekst.Biezacy;
             if (k != null) { k.Oznacz("MoveNode"); return false; }
-            int wezel = -1; var poz = UnityEngine.Vector3.zero;
-            try { wezel = Convert.ToInt32(__args[0]); poz = (UnityEngine.Vector3)__args[__args.Length - 1]; } catch { }
             Rownolegle.Wstrzymaj("MoveNode", wezel, poz);
             return true;
         }
 
-        static void PoMoveNode(object[] __args)
+        static void PoMoveNode(int wezel)
         {
             if (Kontekst.Biezacy != null) return;
-            int wezel = -1;
-            try { wezel = Convert.ToInt32(__args[0]); } catch { }
             Rownolegle.PoMoveNode(wezel);
         }
 
