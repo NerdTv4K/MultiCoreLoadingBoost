@@ -109,6 +109,8 @@ namespace Wczytywanie
         // Przed wczytaniem miasta (LoadingManager.LoadLevel).
         internal static void Zaloz()
         {
+            // Never stack hooks on top of an interrupted cleanup.
+            if (Zalozone && !Gotowe) Cofnij();
             if (Zalozone) return;
             if (!przygotowane || bladPrzygotowania != null || !Ustawienia.Teren) { Gotowe = false; return; }
             try
@@ -166,7 +168,7 @@ namespace Wczytywanie
             }
             catch (Exception e)
             {
-                Gotowe = false;
+                Cofnij();
                 Log.Info("teren wyłączony (błąd łatek): " + e);
             }
         }
@@ -192,9 +194,20 @@ namespace Wczytywanie
         // Po wczytaniu miasta (i przy wyłączeniu moda): kod gry bez naszych łatek terenu.
         internal static void Cofnij()
         {
-            if (Zalozone) { try { new Harmony(Id).UnpatchAll(Id); } catch { } Log.Info("teren: łatki zdjęte po wczytaniu"); }
-            Zalozone = false;
             Gotowe = false;
+            if (!Zalozone) return;
+            try
+            {
+                new Harmony(Id).UnpatchAll(Id);
+            }
+            catch (Exception e)
+            {
+                // Keep the cleanup obligation for disable or the next load.
+                Log.Info("Terrain hook removal failed, will retry: " + e);
+                return;
+            }
+            Zalozone = false;
+            Log.Info("teren: łatki zdjęte po wczytaniu");
         }
 
         static IEnumerable<CodeInstruction> Przerob(IEnumerable<CodeInstruction> kod, MethodBase original)
